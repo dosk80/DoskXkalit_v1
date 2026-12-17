@@ -1,5 +1,5 @@
 /**
- * DOSK V1 — /addlock — قفل عدد المجموعة
+ * DOSK V1 — /addlock — قفل عدد المجموعة (20ms + حذف رسائل البوت)
  * Copyright © 2025 DJAMEL — v4.0 EVENT-DRIVEN
  */
 
@@ -25,8 +25,14 @@ const MAX_GROUP_MEMBERS = 250;
 const ADD_TIMEOUT = 12000;
 const INFO_TIMEOUT = 10000;
 
-const RETRY_MIN = 3000;
-const RETRY_MAX = 30000;
+// سرعة المحاولات والإعادة بالمللي ثانية (20ms)
+const STEP_DELAY_MS = 20;
+const RETRY_MIN = 20;
+const RETRY_MAX = 20;
+
+// حذف رسالة البوت (0 = فوري، أو ضع رقماً بالمللي ثانية مثل 20)
+const AUTO_DELETE_BOT_MESSAGES = true;
+const DELETE_BOT_REPLY_DELAY_MS = 0;
 
 fs.ensureDirSync(path.dirname(DATA_FILE));
 
@@ -91,6 +97,10 @@ function saveConfig(cfg) {
 /* HELPERS                                                                   */
 /* ========================================================================= */
 
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, Math.max(0, Number(ms) || 0)));
+}
+
 function normalizeUID(value) {
   if (value && typeof value === "object") {
     value = value.id || value.userID || value.fbId || value.uid || "";
@@ -134,13 +144,46 @@ function runtimeFor(tid) {
   return state;
 }
 
-async function replyText(api, event, message, text) {
-  if (typeof message?.reply === "function") {
-    return message.reply(text);
+function deleteMessageById(api, messageID) {
+  if (!AUTO_DELETE_BOT_MESSAGES || !messageID) return;
+  if (typeof api?.unsendMessage !== "function") return;
+
+  const runDelete = () => {
+    try {
+      api.unsendMessage(String(messageID), () => {});
+    } catch (_) {}
+  };
+
+  if (DELETE_BOT_REPLY_DELAY_MS > 0) {
+    setTimeout(runDelete, DELETE_BOT_REPLY_DELAY_MS);
+  } else {
+    runDelete();
   }
-  if (typeof api?.sendMessage === "function") {
-    return api.sendMessage(text, event.threadID, event.messageID);
+}
+
+async function replyAndDelete(api, event, message, text) {
+  let sent = null;
+
+  try {
+    if (typeof message?.reply === "function") {
+      sent = await message.reply(text);
+    } else if (typeof api?.sendMessage === "function") {
+      sent = await new Promise(resolve => {
+        api.sendMessage(text, event.threadID, (err, info) => resolve(err ? null : info), event.messageID);
+      });
+    }
+  } catch (_) {
+    sent = null;
   }
+
+  const msgId =
+    sent?.messageID ||
+    sent?.messageId ||
+    sent?.id ||
+    (typeof sent === "string" ? sent : null);
+
+  deleteMessageById(api, msgId);
+  return sent;
 }
 
 /* ========================================================================= */
@@ -220,7 +263,6 @@ function isBotAdmin(id) {
     .filter(Boolean)
     .map(String);
 
-  // إذا لم تكن هناك قائمة أدمن معرّفة في الإعدادات، السماح للمرسل لتجنب حجب الاستخدام الفردي
   if (!admins.length) {
     return true;
   }
@@ -495,7 +537,7 @@ async function attemptAccount(api, tid, uid) {
   const candidate = String(uid);
 
   try {
-    global.log?.info?.("ADDLOCK", `⚡ محاولة إضافة ${candidate} إلى ${key}`);
+    global.log?.info?.("ADDLOCK", `⚡ محاولة إضافة ${candidate} إلى ${key} (20ms)`);
     await addUserToGroup(api, candidate, key);
 
     const confirmed = await isMemberConfirmed(api, key, candidate);
@@ -574,11 +616,13 @@ async function runWorker(api, tid) {
           consumeLeaveEvent(key);
           state.retryMs = RETRY_MIN;
           completed = true;
+          await sleep(STEP_DELAY_MS);
           break;
         }
 
         if (result.status === "failed") {
           rotateFailedAccount(key, candidate);
+          await sleep(STEP_DELAY_MS);
           continue;
         }
 
@@ -611,17 +655,12 @@ function scheduleRetry(api, tid) {
   const data = cfg[key];
   if (!data?.enabled) return;
 
-  const wait = Math.max(
-    RETRY_MIN,
-    Math.min(RETRY_MAX, state.retryMs || RETRY_MIN)
-  );
-
-  state.retryMs = Math.min(RETRY_MAX, wait * 2);
+  state.retryMs = RETRY_MIN;
 
   state.timer = setTimeout(() => {
     state.timer = null;
     runWorker(api, key).catch(() => scheduleRetry(api, key));
-  }, wait);
+  }, STEP_DELAY_MS);
 }
 
 function startRuntime(api) {
@@ -672,7 +711,7 @@ module.exports = {
     countDown: 5,
     role: 2,
     category: "management",
-    description: "تعويض فوري عند مغادرة أو طرد عضو باستخدام قائمة الحسابات",
+    description: "تعويض فوري (20ms) عند مغادرة أو طرد عضو مع حذف رسائل البوت",
     guide: {
       ar:
         "{pn} UID/رابط ... — المجموعة الحالية\n" +
@@ -697,18 +736,18 @@ module.exports = {
 
     if (sub === "on" || sub === "تفعيل") {
       if (!cfg[currentTid]) {
-        return replyText(api, event, message, "❌ لا توجد إعدادات لهذه المجموعة.");
+        return replyAndDelete(api, event, message, "❌ لا توجد إعدادات لهذه المجموعة.");
       }
 
       normalizeGroup(cfg[currentTid]);
       cfg[currentTid].enabled = true;
       saveConfig(cfg);
 
-      return replyText(
+      return replyAndDelete(
         api,
         event,
         message,
-        "✅ تم تفعيل AddLock — سيعوّض فقط عند مغادرة أو طرد عضو."
+        "✅ تم تفعيل AddLock (20ms) — سيعوّض عند مغادرة أو طرد عضو."
       );
     }
 
@@ -718,22 +757,22 @@ module.exports = {
         saveConfig(cfg);
       }
 
-      return replyText(api, event, message, "🔓 تم إيقاف AddLock.");
+      return replyAndDelete(api, event, message, "🔓 تم إيقاف AddLock.");
     }
 
     if (sub === "status" || sub === "حالة") {
       const data = cfg[currentTid];
       if (!data) {
-        return replyText(api, event, message, "⏹ AddLock غير مجهّز لهذه المجموعة.");
+        return replyAndDelete(api, event, message, "⏹ AddLock غير مجهّز لهذه المجموعة.");
       }
 
       normalizeGroup(data);
-      return replyText(
+      return replyAndDelete(
         api,
         event,
         message,
         "🔒 AddLock\n" +
-          `الحالة: ${data.enabled ? "✅ مفعّل" : "⏹ موقوف"}\n` +
+          `الحالة: ${data.enabled ? "✅ مفعّل (20ms)" : "⏹ موقوف"}\n` +
           `الحسابات في القائمة: ${data.accounts.length}\n` +
           `آخر إضافة: ${
             data.lastSuccessAt
@@ -746,7 +785,7 @@ module.exports = {
     if (sub === "list" || sub === "قائمة") {
       const entries = Object.entries(cfg);
       if (!entries.length) {
-        return replyText(api, event, message, "📋 لا توجد مجموعات محفوظة.");
+        return replyAndDelete(api, event, message, "📋 لا توجد مجموعات محفوظة.");
       }
 
       const lines = ["📋 AddLock"];
@@ -757,7 +796,7 @@ module.exports = {
         );
       }
 
-      return replyText(api, event, message, lines.join("\n"));
+      return replyAndDelete(api, event, message, lines.join("\n"));
     }
 
     if (sub === "clear" || sub === "مسح") {
@@ -770,7 +809,7 @@ module.exports = {
       state.queue = 0;
       saveConfig(cfg);
 
-      return replyText(api, event, message, "✅ تم مسح AddLock لهذه المجموعة.");
+      return replyAndDelete(api, event, message, "✅ تم مسح AddLock لهذه المجموعة.");
     }
 
     const parsed = parseCommand(listArgs, currentTid);
@@ -778,24 +817,24 @@ module.exports = {
 
     if (parsed.activateOnly) {
       if (!cfg[targetTid]) {
-        return replyText(api, event, message, "❌ هذه المجموعة غير مجهّزة بعد.");
+        return replyAndDelete(api, event, message, "❌ هذه المجموعة غير مجهّزة بعد.");
       }
 
       normalizeGroup(cfg[targetTid]);
       cfg[targetTid].enabled = true;
       saveConfig(cfg);
 
-      return replyText(
+      return replyAndDelete(
         api,
         event,
         message,
-        `✅ تم تفعيل AddLock للمجموعة ${targetTid} — التعويض عند المغادرة فقط.`
+        `✅ تم تفعيل AddLock للمجموعة ${targetTid} (20ms).`
       );
     }
 
     const values = parsed.values;
     if (!values.length) {
-      return replyText(api, event, message, "❌ أرسل UID أو رابط حساب.");
+      return replyAndDelete(api, event, message, "❌ أرسل UID أو رابط حساب.");
     }
 
     const resolved = [];
@@ -812,7 +851,7 @@ module.exports = {
 
     const clean = uniqueIDs(resolved);
     if (!clean.length) {
-      return replyText(
+      return replyAndDelete(
         api,
         event,
         message,
@@ -839,7 +878,7 @@ module.exports = {
     saveConfig(cfg);
 
     let reply =
-      "✅ تم تجهيز وتفعيل AddLock مباشرة\n" +
+      "✅ تم تجهيز وتفعيل AddLock مباشرة (20ms)\n" +
       `📌 المجموعة: ${targetTid}\n` +
       `👤 الحسابات المحفوظة: ${cfg[targetTid].accounts.length}`;
 
@@ -847,7 +886,7 @@ module.exports = {
       reply += `\n⚠️ تعذر حل ${failed.length} رابط، ولم يتم حذف الحسابات القديمة.`;
     }
 
-    return replyText(api, event, message, reply);
+    return replyAndDelete(api, event, message, reply);
   },
 
   onEvent: async function ({ api, event }) {
