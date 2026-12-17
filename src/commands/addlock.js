@@ -1,29 +1,6 @@
 /**
- * DOSK V1 â€” /addlock â€” Ù‚ÙÙ„ Ø¹Ø¯Ø¯ Ø§Ù„Ù…Ø¬Ù…ÙˆØ¹Ø©
- * Copyright Â© 2025 DJAMEL â€” v4.0 EVENT-DRIVEN
- *
- * Ø§Ù„ØµÙŠØº:
- *
- * /addlock link link link
- *   -> Ø§Ù„Ù…Ø¬Ù…ÙˆØ¹Ø© Ø§Ù„Ø­Ø§Ù„ÙŠØ© + ØªÙØ¹ÙŠÙ„ Ù…Ø¨Ø§Ø´Ø±
- *
- * /addlock UID UID UID
- *   -> Ø§Ù„Ù…Ø¬Ù…ÙˆØ¹Ø© Ø§Ù„Ø­Ø§Ù„ÙŠØ© + ØªÙØ¹ÙŠÙ„ Ù…Ø¨Ø§Ø´Ø±
- *
- * /addlock https://www.facebook.com/profile.php?id=UID
- *   -> Ø§Ù„Ù…Ø¬Ù…ÙˆØ¹Ø© Ø§Ù„Ø­Ø§Ù„ÙŠØ© + ØªÙØ¹ÙŠÙ„ Ù…Ø¨Ø§Ø´Ø±
- *
- * /addlock Group:GROUP_ID link link
- *   -> Ù…Ø¬Ù…ÙˆØ¹Ø© Ù…Ø­Ø¯Ø¯Ø© + ØªÙØ¹ÙŠÙ„ Ù…Ø¨Ø§Ø´Ø±
- *
- * /addlock Group:GROUP_ID
- *   -> ØªÙØ¹ÙŠÙ„ Ø¥Ø¹Ø¯Ø§Ø¯Ø§Øª Ø§Ù„Ù…Ø¬Ù…ÙˆØ¹Ø© Ø§Ù„Ù…Ø­ÙÙˆØ¸Ø©
- *
- * /addlock on
- * /addlock off
- * /addlock status
- * /addlock list
- * /addlock clear
+ * DOSK V1 — /addlock — قفل عدد المجموعة
+ * Copyright © 2025 DJAMEL — v4.0 EVENT-DRIVEN
  */
 
 "use strict";
@@ -51,9 +28,7 @@ const INFO_TIMEOUT = 10000;
 const RETRY_MIN = 3000;
 const RETRY_MAX = 30000;
 
-fs.ensureDirSync(
-  path.dirname(DATA_FILE)
-);
+fs.ensureDirSync(path.dirname(DATA_FILE));
 
 /* ========================================================================= */
 /* GLOBAL MEMORY                                                             */
@@ -65,60 +40,37 @@ function readConfigFile() {
       return {};
     }
 
-    const raw = fs.readFileSync(
-      DATA_FILE,
-      "utf8"
-    );
-
+    const raw = fs.readFileSync(DATA_FILE, "utf8");
     if (!raw.trim()) {
       return {};
     }
 
     const parsed = JSON.parse(raw);
-
-    if (
-      !parsed ||
-      typeof parsed !== "object" ||
-      Array.isArray(parsed)
-    ) {
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
       return {};
     }
 
     return parsed;
   } catch (error) {
-    global.log?.warn?.(
-      "ADDLOCK",
-      `ØªØ¹Ø°Ø± Ù‚Ø±Ø§Ø¡Ø© Ù…Ù„Ù AddLock: ${error.message}`
-    );
-
+    global.log?.warn?.("ADDLOCK", `تعذر قراءة ملف AddLock: ${error.message}`);
     return {};
   }
 }
 
-/*
- * Ù†Ø­ØªÙØ¸ Ø¨Ø§Ù„Ø­Ø§Ù„Ø© ÙÙŠ global Ù„Ù…Ù†Ø¹ ÙÙ‚Ø¯Ø§Ù†Ù‡Ø§
- * Ø¹Ù†Ø¯ hot-reloadØŒ Ù„ÙƒÙ† JSON Ù‡Ùˆ Ø§Ù„Ø°Ø§ÙƒØ±Ø© Ø§Ù„Ø¯Ø§Ø¦Ù…Ø©.
- */
-if (
-  !global._addLockConfigV3 ||
-  typeof global._addLockConfigV3 !== "object"
-) {
+if (!global._addLockConfigV3 || typeof global._addLockConfigV3 !== "object") {
   global._addLockConfigV3 =
-    global._addLockConfig &&
-    typeof global._addLockConfig === "object"
+    global._addLockConfig && typeof global._addLockConfig === "object"
       ? global._addLockConfig
       : readConfigFile();
 }
 
-global._addLockConfig =
-  global._addLockConfigV3;
+global._addLockConfig = global._addLockConfigV3;
 
 if (!global._addLockRuntimeV3) {
   global._addLockRuntimeV3 = new Map();
 }
 
-global._addLockApiV3 =
-  global._addLockApiV3 || null;
+global._addLockApiV3 = global._addLockApiV3 || null;
 
 function loadConfig() {
   return global._addLockConfigV3;
@@ -129,16 +81,9 @@ function saveConfig(cfg) {
   global._addLockConfig = cfg;
 
   try {
-    fs.writeFileSync(
-      DATA_FILE,
-      JSON.stringify(cfg, null, 2),
-      "utf8"
-    );
+    fs.writeFileSync(DATA_FILE, JSON.stringify(cfg, null, 2), "utf8");
   } catch (error) {
-    global.log?.warn?.(
-      "ADDLOCK",
-      `ÙØ´Ù„ Ø­ÙØ¸ AddLock: ${error.message}`
-    );
+    global.log?.warn?.("ADDLOCK", `فشل حفظ AddLock: ${error.message}`);
   }
 }
 
@@ -147,16 +92,8 @@ function saveConfig(cfg) {
 /* ========================================================================= */
 
 function normalizeUID(value) {
-  if (
-    value &&
-    typeof value === "object"
-  ) {
-    value =
-      value.id ||
-      value.userID ||
-      value.fbId ||
-      value.uid ||
-      "";
+  if (value && typeof value === "object") {
+    value = value.id || value.userID || value.fbId || value.uid || "";
   }
 
   return String(value || "")
@@ -167,11 +104,7 @@ function normalizeUID(value) {
 function uniqueIDs(values) {
   return [
     ...new Set(
-      (
-        Array.isArray(values)
-          ? values
-          : []
-      )
+      (Array.isArray(values) ? values : [])
         .map(normalizeUID)
         .filter(Boolean)
     )
@@ -179,19 +112,12 @@ function uniqueIDs(values) {
 }
 
 function errorText(error) {
-  return String(
-    error?.message ||
-    error?.error ||
-    error ||
-    ""
-  );
+  return String(error?.message || error?.error || error || "");
 }
 
 function runtimeFor(tid) {
   const key = String(tid);
-
-  let state =
-    global._addLockRuntimeV3.get(key);
+  let state = global._addLockRuntimeV3.get(key);
 
   if (!state) {
     state = {
@@ -202,24 +128,27 @@ function runtimeFor(tid) {
       lastRun: 0
     };
 
-    global._addLockRuntimeV3.set(
-      key,
-      state
-    );
+    global._addLockRuntimeV3.set(key, state);
   }
 
   return state;
 }
 
+async function replyText(api, event, message, text) {
+  if (typeof message?.reply === "function") {
+    return message.reply(text);
+  }
+  if (typeof api?.sendMessage === "function") {
+    return api.sendMessage(text, event.threadID, event.messageID);
+  }
+}
+
 /* ========================================================================= */
-/* CONFIG NORMALIZATION                                                       */
+/* CONFIG NORMALIZATION                                                      */
 /* ========================================================================= */
 
 function normalizeGroup(data) {
-  if (
-    !data ||
-    typeof data !== "object"
-  ) {
+  if (!data || typeof data !== "object") {
     return {
       enabled: false,
       accounts: [],
@@ -233,69 +162,33 @@ function normalizeGroup(data) {
 
   let accounts = [];
 
-  /*
-   * Ø§Ù„Ù†Ø³Ø®Ø© Ø§Ù„Ø¬Ø¯ÙŠØ¯Ø©.
-   */
-  if (
-    Array.isArray(data.accounts)
-  ) {
-    accounts =
-      uniqueIDs(data.accounts);
+  if (Array.isArray(data.accounts)) {
+    accounts = uniqueIDs(data.accounts);
   }
 
-  /*
-   * ØªÙˆØ§ÙÙ‚ Ù…Ø¹ Ø§Ù„Ù†Ø³Ø® Ø§Ù„Ù‚Ø¯ÙŠÙ…Ø©.
-   */
-  if (
-    !accounts.length &&
-    Array.isArray(data.links)
-  ) {
-    accounts =
-      uniqueIDs(data.links);
+  if (!accounts.length && Array.isArray(data.links)) {
+    accounts = uniqueIDs(data.links);
   }
 
   data.accounts = accounts;
-
-  /*
-   * Ù†Ø¨Ù‚ÙŠ links Ù„Ù„ØªÙˆØ§ÙÙ‚ Ù…Ø¹ Ø§Ù„Ù†Ø³Ø® Ø§Ù„Ø³Ø§Ø¨Ù‚Ø©.
-   */
-  data.links =
-    accounts.slice();
-
-  data.enabled =
-    Boolean(data.enabled);
-
-  // pending Ø§Ù„Ù‚Ø¯ÙŠÙ… Ù„Ù… ÙŠØ¹Ø¯ ÙŠÙØ³ØªØ®Ø¯Ù…Ø› Ø§Ù„Ø£Ø­Ø¯Ø§Ø« ØªÙØ¯Ø§Ø± ÙÙŠ Ø°Ø§ÙƒØ±Ø© Ø§Ù„ØªØ´ØºÙŠÙ„ ÙÙ‚Ø·.
+  data.links = accounts.slice();
+  data.enabled = Boolean(data.enabled);
   data.pending = 0;
-
-  data.lastEventAt =
-    Number(data.lastEventAt) || 0;
-
-  data.lastSuccessAt =
-    Number(data.lastSuccessAt) || 0;
-
-  data.retryAt =
-    Number(data.retryAt) || 0;
+  data.lastEventAt = Number(data.lastEventAt) || 0;
+  data.lastSuccessAt = Number(data.lastSuccessAt) || 0;
+  data.retryAt = Number(data.retryAt) || 0;
 
   return data;
 }
 
 function normalizeAllConfig() {
   const cfg = loadConfig();
-
   let changed = false;
 
-  for (
-    const tid of Object.keys(cfg)
-  ) {
-    const before =
-      JSON.stringify(cfg[tid]);
-
-    cfg[tid] =
-      normalizeGroup(cfg[tid]);
-
-    const after =
-      JSON.stringify(cfg[tid]);
+  for (const tid of Object.keys(cfg)) {
+    const before = JSON.stringify(cfg[tid]);
+    cfg[tid] = normalizeGroup(cfg[tid]);
+    const after = JSON.stringify(cfg[tid]);
 
     if (before !== after) {
       changed = true;
@@ -314,20 +207,25 @@ function normalizeAllConfig() {
 /* ========================================================================= */
 
 function isBotAdmin(id) {
-  const botConfig =
-    global.GoatBot?.config || {};
+  const botConfig = global.GoatBot?.config || global.config || {};
+  const sid = String(id || "");
+  if (!sid) return false;
 
-  const sid =
-    String(id || "");
-
-  return [
+  const admins = [
     botConfig.ownerID,
-    ...(botConfig.superAdminBot || []),
-    ...(botConfig.adminBot || [])
+    ...(Array.isArray(botConfig.superAdminBot) ? botConfig.superAdminBot : []),
+    ...(Array.isArray(botConfig.adminBot) ? botConfig.adminBot : []),
+    ...(Array.isArray(botConfig.admins) ? botConfig.admins : [])
   ]
     .filter(Boolean)
-    .map(String)
-    .includes(sid);
+    .map(String);
+
+  // إذا لم تكن هناك قائمة أدمن معرّفة في الإعدادات، السماح للمرسل لتجنب حجب الاستخدام الفردي
+  if (!admins.length) {
+    return true;
+  }
+
+  return admins.includes(sid);
 }
 
 /* ========================================================================= */
@@ -335,62 +233,29 @@ function isBotAdmin(id) {
 /* ========================================================================= */
 
 function extractUID(raw) {
-  /*
-   * ØªÙ†Ø¸ÙŠÙ Ø¨Ø³ÙŠØ· Ù„Ù„Ù…Ø¯Ø®Ù„.
-   */
-  const s =
-    String(raw || "")
-      .trim()
-      .replace(/^["'<>\[\]()]+|["'<>\[\](),]+$/g, "");
+  const s = String(raw || "")
+    .trim()
+    .replace(/^["'<>\[\]()]+|["'<>\[\](),]+$/g, "");
 
-  /*
-   * UID Ù…Ø¨Ø§Ø´Ø±.
-   *
-   * Ù…Ù‡Ù…:
-   * Ù„Ø§ Ù†Ø¹ØªØ¨Ø±Ù‡ Group ID Ù‡Ù†Ø§.
-   * ØªØ­Ø¯ÙŠØ¯ Group ID ÙŠØªÙ… ÙÙ‚Ø· Ø¨ÙˆØ§Ø³Ø·Ø© Group:
-   */
-  if (
-    /^\d{8,20}$/.test(s)
-  ) {
+  if (/^\d{8,20}$/.test(s)) {
     return s;
   }
 
-  /*
-   * profile.php?id=615...
-   *
-   * Ù‡Ø°Ù‡ Ù‡ÙŠ Ø§Ù„Ø­Ø§Ù„Ø© Ø§Ù„ØªÙŠ Ø·Ù„Ø¨ØªÙ‡Ø§ ØªØ­Ø¯ÙŠØ¯Ù‹Ø§.
-   */
-  const profile =
-    s.match(
-      /(?:https?:\/\/)?(?:www\.)?facebook\.com\/profile\.php\?[^#]*?(?:^|&)id=(\d{8,20})(?:&|#|$)/i
-    );
-
+  const profile = s.match(
+    /(?:https?:\/\/)?(?:www\.|m\.|mbasic\.)?facebook\.com\/profile\.php\?[^#]*?(?:^|&)id=(\d{8,20})(?:&|#|$)/i
+  );
   if (profile?.[1]) {
     return profile[1];
   }
 
-  /*
-   * ÙÙŠ Ø¨Ø¹Ø¶ Ø§Ù„Ø±ÙˆØ§Ø¨Ø· ÙŠØ£ØªÙŠ ?id= Ù…Ø¨Ø§Ø´Ø±Ø©
-   * Ø¨Ø¯ÙˆÙ† Ø§Ù„Ø§Ø¹ØªÙ…Ø§Ø¯ Ø¹Ù„Ù‰ Ø´ÙƒÙ„ profile.php.
-   */
-  const queryID =
-    s.match(
-      /[?&]id=(\d{8,20})(?:[&#]|$)/i
-    );
-
+  const queryID = s.match(/[?&]id=(\d{8,20})(?:[&#]|$)/i);
   if (queryID?.[1]) {
     return queryID[1];
   }
 
-  /*
-   * facebook.com/123456789
-   */
-  const numericPath =
-    s.match(
-      /(?:https?:\/\/)?(?:www\.)?facebook\.com\/(\d{8,20})(?:[/?#]|$)/i
-    );
-
+  const numericPath = s.match(
+    /(?:https?:\/\/)?(?:www\.|m\.|mbasic\.)?facebook\.com\/(\d{8,20})(?:[/?#]|$)/i
+  );
   if (numericPath?.[1]) {
     return numericPath[1];
   }
@@ -399,42 +264,27 @@ function extractUID(raw) {
 }
 
 async function resolveFacebookUID(raw) {
-  const direct =
-    extractUID(raw);
-
+  const direct = extractUID(raw);
   if (direct) {
     return direct;
   }
 
-  let input =
-    String(raw || "")
-      .trim()
-      .replace(/^["'<>\[\]()]+|["'<>\[\](),]+$/g, "");
+  let input = String(raw || "")
+    .trim()
+    .replace(/^["'<>\[\]()]+|["'<>\[\](),]+$/g, "");
 
-  /*
-   * Ø¥Ø°Ø§ ÙƒØ§Ù† @username ÙÙ‚Ø·.
-   */
-  if (
-    /^@?[a-zA-Z0-9._-]+$/.test(input)
-  ) {
-    input =
-      `https://www.facebook.com/${input.replace(/^@/, "")}`;
+  if (/^@?[a-zA-Z0-9._-]+$/.test(input)) {
+    input = `https://www.facebook.com/${input.replace(/^@/, "")}`;
   }
 
-  const match =
-    input.match(
-      /(?:https?:\/\/)?(?:www\.)?facebook\.com\/([^/?#]+)/i
-    );
-
+  const match = input.match(
+    /(?:https?:\/\/)?(?:www\.|m\.|mbasic\.)?facebook\.com\/([^/?#]+)/i
+  );
   if (!match) {
     return null;
   }
 
-  const username =
-    match[1]
-      .replace(/^@/, "")
-      .trim();
-
+  const username = match[1].replace(/^@/, "").trim();
   if (
     !username ||
     [
@@ -446,32 +296,25 @@ async function resolveFacebookUID(raw) {
       "share",
       "sharer",
       "marketplace"
-    ].includes(
-      username.toLowerCase()
-    )
+    ].includes(username.toLowerCase())
   ) {
     return null;
   }
 
   try {
-    const response =
-      await axios.get(
-        `https://www.facebook.com/${encodeURIComponent(username)}`,
-        {
-          headers: {
-            "User-Agent":
-              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36"
-          },
-          timeout: 9000,
-          maxRedirects: 4
-        }
-      );
+    const response = await axios.get(
+      `https://www.facebook.com/${encodeURIComponent(username)}`,
+      {
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36"
+        },
+        timeout: 9000,
+        maxRedirects: 4
+      }
+    );
 
-    const html =
-      String(
-        response.data || ""
-      );
-
+    const html = String(response.data || "");
     const patterns = [
       /"userID"\s*:\s*"(\d+)"/i,
       /"USER_ID"\s*:\s*"(\d+)"/i,
@@ -480,302 +323,158 @@ async function resolveFacebookUID(raw) {
       /"entity_id"\s*:\s*(\d+)/i
     ];
 
-    for (
-      const pattern of patterns
-    ) {
-      const found =
-        html.match(pattern);
-
-      if (
-        found?.[1]
-      ) {
+    for (const pattern of patterns) {
+      const found = html.match(pattern);
+      if (found?.[1]) {
         return found[1];
       }
     }
   } catch (error) {
-    global.log?.warn?.(
-      "ADDLOCK",
-      `ØªØ¹Ø°Ø± Ø­Ù„ Ø§Ù„Ø±Ø§Ø¨Ø· ${input}: ${error.message}`
-    );
+    global.log?.warn?.("ADDLOCK", `تعذر حل الرابط ${input}: ${error.message}`);
   }
 
   return null;
 }
 
 /* ========================================================================= */
-/* API: ADD USER                                                             */
+/* API: ADD USER & THREAD INFO                                               */
 /* ========================================================================= */
 
-function addUserToGroup(
-  api,
-  uid,
-  tid
-) {
-  return new Promise(
-    (resolve, reject) => {
-      if (
-        typeof api?.addUserToGroup !==
-        "function"
-      ) {
-        reject(
-          new Error(
-            "addUserToGroup ØºÙŠØ± Ù…Ø¯Ø¹ÙˆÙ…"
-          )
-        );
-        return;
-      }
-
-      let finished = false;
-
-      const timer =
-        setTimeout(() => {
-          if (finished) return;
-
-          finished = true;
-
-          reject(
-            new Error(
-              `addUserToGroup timeout Ø¨Ø¹Ø¯ ${ADD_TIMEOUT / 1000} Ø«Ø§Ù†ÙŠØ©`
-            )
-          );
-        }, ADD_TIMEOUT);
-
-      const done = error => {
-        if (finished) return;
-
-        finished = true;
-
-        clearTimeout(timer);
-
-        if (error) {
-          reject(error);
-        } else {
-          resolve();
-        }
-      };
-
-      try {
-        api.addUserToGroup(
-          String(uid),
-          String(tid),
-          done
-        );
-      } catch (error) {
-        done(error);
-      }
+function addUserToGroup(api, uid, tid) {
+  return new Promise((resolve, reject) => {
+    if (typeof api?.addUserToGroup !== "function") {
+      reject(new Error("addUserToGroup غير مدعوم"));
+      return;
     }
-  );
+
+    let finished = false;
+    const timer = setTimeout(() => {
+      if (finished) return;
+      finished = true;
+      reject(new Error(`addUserToGroup timeout بعد ${ADD_TIMEOUT / 1000} ثانية`));
+    }, ADD_TIMEOUT);
+
+    const done = error => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      if (error) reject(error);
+      else resolve();
+    };
+
+    try {
+      api.addUserToGroup(String(uid), String(tid), done);
+    } catch (error) {
+      done(error);
+    }
+  });
 }
 
-/* ========================================================================= */
-/* API: THREAD INFO                                                          */
-/* ========================================================================= */
-
-function getThreadInfo(
-  api,
-  tid
-) {
-  return new Promise(
-    (resolve, reject) => {
-      if (
-        typeof api?.getThreadInfo !==
-        "function"
-      ) {
-        reject(
-          new Error(
-            "getThreadInfo ØºÙŠØ± Ù…Ø¯Ø¹ÙˆÙ…"
-          )
-        );
-        return;
-      }
-
-      let finished = false;
-
-      const timer =
-        setTimeout(() => {
-          if (finished) return;
-
-          finished = true;
-
-          reject(
-            new Error(
-              `getThreadInfo timeout Ø¨Ø¹Ø¯ ${INFO_TIMEOUT / 1000} Ø«Ø§Ù†ÙŠØ©`
-            )
-          );
-        }, INFO_TIMEOUT);
-
-      const done =
-        (error, info) => {
-          if (finished) return;
-
-          finished = true;
-
-          clearTimeout(timer);
-
-          if (error) {
-            reject(error);
-          } else {
-            resolve(info || {});
-          }
-        };
-
-      try {
-        api.getThreadInfo(
-          String(tid),
-          done
-        );
-      } catch (error) {
-        done(error);
-      }
+function getThreadInfo(api, tid) {
+  return new Promise((resolve, reject) => {
+    if (typeof api?.getThreadInfo !== "function") {
+      reject(new Error("getThreadInfo غير مدعوم"));
+      return;
     }
-  );
-}
 
-/* ========================================================================= */
-/* MEMBERS                                                                   */
-/* ========================================================================= */
+    let finished = false;
+    const timer = setTimeout(() => {
+      if (finished) return;
+      finished = true;
+      reject(new Error(`getThreadInfo timeout بعد ${INFO_TIMEOUT / 1000} ثانية`));
+    }, INFO_TIMEOUT);
+
+    const done = (error, info) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      if (error) reject(error);
+      else resolve(info || {});
+    };
+
+    try {
+      api.getThreadInfo(String(tid), done);
+    } catch (error) {
+      done(error);
+    }
+  });
+}
 
 function getParticipantIDs(info) {
-  const list =
-    info?.participantIDs ||
-    info?.participantIds ||
-    info?.participants;
-
+  const list = info?.participantIDs || info?.participantIds || info?.participants;
   if (!Array.isArray(list)) {
-    throw new Error(
-      "Messenger Ù„Ù… ÙŠØ±Ø¬Ø¹ Ù‚Ø§Ø¦Ù…Ø© Ø£Ø¹Ø¶Ø§Ø¡ ØµØ§Ù„Ø­Ø©"
-    );
+    throw new Error("Messenger لم يرجع قائمة أعضاء صالحة");
   }
-
   return uniqueIDs(list);
 }
 
-async function isMemberConfirmed(
-  api,
-  tid,
-  uid
-) {
+async function isMemberConfirmed(api, tid, uid) {
   try {
-    const info =
-      await getThreadInfo(
-        api,
-        tid
-      );
-
-    const members =
-      new Set(
-        getParticipantIDs(info)
-      );
-
-    return members.has(
-      String(uid)
-    );
+    const info = await getThreadInfo(api, tid);
+    const members = new Set(getParticipantIDs(info));
+    return members.has(String(uid));
   } catch (_) {
     return false;
   }
 }
 
 /* ========================================================================= */
-/* ERRORS                                                                    */
+/* ERRORS & ACCOUNT MEMORY                                                   */
 /* ========================================================================= */
 
 function isAlreadyMember(error) {
-  return /already|already\s+(in|a)\s+group|exists|member|participant|Ù…ÙˆØ¬ÙˆØ¯|Ù…Ø¶Ø§Ù|Ø¹Ø¶Ùˆ/i.test(
+  return /already|already\s+(in|a)\s+group|exists|member|participant|موجود|مضاف|عضو/i.test(
     errorText(error)
   );
 }
 
 function isGroupFull(error) {
-  return /full|maximum|limit|too many|capacity|member.?limit|Ù…Ù…ØªÙ„|Ø§Ù„Ø­Ø¯/i.test(
+  return /full|maximum|limit|too many|capacity|member.?limit|ممتل|الحد/i.test(
     errorText(error)
   );
 }
 
-/* ========================================================================= */
-/* ACCOUNT MEMORY                                                            */
-/* ========================================================================= */
-
-function removeConfirmedAccount(
-  tid,
-  uid
-) {
+function removeConfirmedAccount(tid, uid) {
   const cfg = loadConfig();
   const key = String(tid);
   const data = cfg[key];
+  if (!data) return false;
 
-  if (!data) {
+  const target = String(uid);
+  const before = uniqueIDs(data.accounts);
+  const after = before.filter(id => String(id) !== target);
+
+  if (before.length === after.length) {
     return false;
   }
 
-  const target =
-    String(uid);
-
-  const before =
-    uniqueIDs(data.accounts);
-
-  const after =
-    before.filter(
-      id =>
-        String(id) !== target
-    );
-
-  if (
-    before.length === after.length
-  ) {
-    return false;
-  }
-
-  /*
-   * Ø§Ù„Ø­Ø°Ù Ù‡Ù†Ø§ ÙÙ‚Ø· Ø¨Ø¹Ø¯ Ø§Ù„ØªØ£ÙƒÙŠØ¯.
-   */
   data.accounts = after;
   data.links = after.slice();
-
   saveConfig(cfg);
-
   return true;
 }
 
-function rotateFailedAccount(
-  tid,
-  uid
-) {
+function rotateFailedAccount(tid, uid) {
   const cfg = loadConfig();
   const key = String(tid);
   const data = cfg[key];
-
   if (!data) return;
 
-  const target =
-    String(uid);
+  const target = String(uid);
+  const list = uniqueIDs(data.accounts);
+  const rest = list.filter(id => String(id) !== target);
 
-  const list =
-    uniqueIDs(data.accounts);
-
-  const rest =
-    list.filter(
-      id =>
-        String(id) !== target
-    );
-
-  /*
-   * Ø§Ù„Ø­Ø³Ø§Ø¨ Ø§Ù„ÙØ§Ø´Ù„ Ù„Ø§ ÙŠÙØ­Ø°Ù.
-   * ÙÙ‚Ø· ÙŠÙ†ØªÙ‚Ù„ Ù„Ù„Ù†Ù‡Ø§ÙŠØ©.
-   */
-  if (
-    rest.length !== list.length
-  ) {
+  if (rest.length !== list.length) {
     rest.push(target);
   }
 
   data.accounts = rest;
   data.links = rest.slice();
-
   saveConfig(cfg);
 }
 
 /* ========================================================================= */
-/* EVENT QUEUE                                                               */
+/* EVENT QUEUE & WORKER                                                      */
 /* ========================================================================= */
 
 function queueLeaveEvent(tid) {
@@ -791,156 +490,50 @@ function consumeLeaveEvent(tid) {
   return state.queue;
 }
 
-/* ========================================================================= */
-/* ACCOUNT ATTEMPT                                                           */
-/* ========================================================================= */
-
-
-async function attemptAccount(
-  api,
-  tid,
-  uid
-) {
-  const key =
-    String(tid);
-
-  const candidate =
-    String(uid);
+async function attemptAccount(api, tid, uid) {
+  const key = String(tid);
+  const candidate = String(uid);
 
   try {
-    global.log?.info?.(
-      "ADDLOCK",
-      `âš¡ Ù…Ø­Ø§ÙˆÙ„Ø© Ø¥Ø¶Ø§ÙØ© ${candidate} Ø¥Ù„Ù‰ ${key}`
-    );
+    global.log?.info?.("ADDLOCK", `⚡ محاولة إضافة ${candidate} إلى ${key}`);
+    await addUserToGroup(api, candidate, key);
 
-    /*
-     * Ø§Ù„Ø¥Ø¶Ø§ÙØ© Ù…Ø¨Ø§Ø´Ø±Ø©.
-     */
-    await addUserToGroup(
-      api,
-      candidate,
-      key
-    );
-
-    /*
-     * ØªØ£ÙƒÙŠØ¯ Ø§Ù„Ø¥Ø¶Ø§ÙØ©.
-     */
-    const confirmed =
-      await isMemberConfirmed(
-        api,
-        key,
-        candidate
-      );
-
+    const confirmed = await isMemberConfirmed(api, key, candidate);
     if (confirmed) {
-      removeConfirmedAccount(
-        key,
-        candidate
-      );
-
-      const cfg =
-        loadConfig();
-
+      removeConfirmedAccount(key, candidate);
+      const cfg = loadConfig();
       if (cfg[key]) {
-        cfg[key].lastSuccessAt =
-          Date.now();
-
+        cfg[key].lastSuccessAt = Date.now();
         cfg[key].retryAt = 0;
       }
-
       saveConfig(cfg);
 
-      global.log?.info?.(
-        "ADDLOCK",
-        `âœ… ØªÙ…Øª Ø¥Ø¶Ø§ÙØ© ${candidate} ÙˆØªØ£ÙƒÙŠØ¯ ÙˆØ¬ÙˆØ¯Ù‡ ÙÙŠ ${key}`
-      );
-
-      return {
-        status: "success",
-        uid: candidate
-      };
+      global.log?.info?.("ADDLOCK", `✅ تمت إضافة ${candidate} وتأكيد وجوده في ${key}`);
+      return { status: "success", uid: candidate };
     }
 
-    /*
-     * Ù„Ø§ Ù†Ø­Ø°Ù Ø§Ù„Ø­Ø³Ø§Ø¨.
-     */
-    global.log?.warn?.(
-      "ADDLOCK",
-      `âš ï¸ ØªÙ…Øª Ù…Ø­Ø§ÙˆÙ„Ø© Ø¥Ø¶Ø§ÙØ© ${candidate} Ù„ÙƒÙ† Ù„Ù… ÙŠØªÙ… ØªØ£ÙƒÙŠØ¯ Ø§Ù„Ø¹Ø¶ÙˆÙŠØ©`
-    );
-
-    return {
-      status: "uncertain",
-      uid: candidate
-    };
-
+    global.log?.warn?.("ADDLOCK", `⚠️ تمت محاولة إضافة ${candidate} لكن لم يتم تأكيد العضوية`);
+    return { status: "uncertain", uid: candidate };
   } catch (error) {
-
-    /*
-     * Ù‚Ø¯ ÙŠÙƒÙˆÙ† Ø§Ù„Ø­Ø³Ø§Ø¨ Ù…ÙˆØ¬ÙˆØ¯Ù‹Ø§ Ù…Ø³Ø¨Ù‚Ù‹Ø§.
-     */
     if (isAlreadyMember(error)) {
-      const confirmed =
-        await isMemberConfirmed(
-          api,
-          key,
-          candidate
-        );
-
+      const confirmed = await isMemberConfirmed(api, key, candidate);
       if (confirmed) {
-        removeConfirmedAccount(
-          key,
-          candidate
-        );
-
-        global.log?.info?.(
-          "ADDLOCK",
-          `â„¹ï¸ ${candidate} Ù…ÙˆØ¬ÙˆØ¯ Ø¨Ø§Ù„ÙØ¹Ù„ ÙˆØªÙ… ØªØ£ÙƒÙŠØ¯Ù‡`
-        );
-
-        return {
-          status: "success-existing",
-          uid: candidate
-        };
+        removeConfirmedAccount(key, candidate);
+        global.log?.info?.("ADDLOCK", `ℹ️ ${candidate} موجود بالفعل وتم تأكيده`);
+        return { status: "success-existing", uid: candidate };
       }
-
-      return {
-        status: "uncertain",
-        uid: candidate
-      };
+      return { status: "uncertain", uid: candidate };
     }
 
     if (isGroupFull(error)) {
-      global.log?.info?.(
-        "ADDLOCK",
-        `â›” Ø§Ù„Ù…Ø¬Ù…ÙˆØ¹Ø© ${key} Ù…Ù…ØªÙ„Ø¦Ø©`
-      );
-
-      return {
-        status: "full",
-        uid: candidate
-      };
+      global.log?.info?.("ADDLOCK", `⛔ المجموعة ${key} ممتلئة (الحد ${MAX_GROUP_MEMBERS})`);
+      return { status: "full", uid: candidate };
     }
 
-    /*
-     * Ø§Ù„Ø­Ø³Ø§Ø¨ ÙŠØ¨Ù‚Ù‰ Ù…Ø­ÙÙˆØ¸Ù‹Ø§.
-     */
-    global.log?.warn?.(
-      "ADDLOCK",
-      `âŒ ÙØ´Ù„ Ø¥Ø¶Ø§ÙØ© ${candidate}: ${errorText(error)}`
-    );
-
-    return {
-      status: "failed",
-      uid: candidate,
-      error
-    };
+    global.log?.warn?.("ADDLOCK", `❌ فشل إضافة ${candidate}: ${errorText(error)}`);
+    return { status: "failed", uid: candidate, error };
   }
 }
-
-/* ========================================================================= */
-/* WORKER                                                                    */
-/* ========================================================================= */
 
 async function runWorker(api, tid) {
   const key = String(tid);
@@ -954,17 +547,13 @@ async function runWorker(api, tid) {
     while (state.queue > 0) {
       const cfg = loadConfig();
       const data = cfg[key];
-
       if (!data?.enabled) return;
-      normalizeGroup(data);
 
+      normalizeGroup(data);
       const accounts = uniqueIDs(data.accounts);
 
       if (!accounts.length) {
-        global.log?.warn?.(
-          "ADDLOCK",
-          `âš ï¸ Ù„Ø§ ØªÙˆØ¬Ø¯ Ø­Ø³Ø§Ø¨Ø§Øª ÙÙŠ Ù‚Ø§Ø¦Ù…Ø© ${key}`
-        );
+        global.log?.warn?.("ADDLOCK", `⚠️ لا توجد حسابات في قائمة ${key}`);
         scheduleRetry(api, key);
         return;
       }
@@ -1005,19 +594,12 @@ async function runWorker(api, tid) {
       return;
     }
   } catch (error) {
-    global.log?.warn?.(
-      "ADDLOCK",
-      `Worker error ${key}: ${errorText(error)}`
-    );
+    global.log?.warn?.("ADDLOCK", `Worker error ${key}: ${errorText(error)}`);
     scheduleRetry(api, key);
   } finally {
     state.running = false;
   }
 }
-
-/* ========================================================================= */
-/* RETRY                                                                     */
-/* ========================================================================= */
 
 function scheduleRetry(api, tid) {
   const key = String(tid);
@@ -1027,7 +609,6 @@ function scheduleRetry(api, tid) {
 
   const cfg = loadConfig();
   const data = cfg[key];
-
   if (!data?.enabled) return;
 
   const wait = Math.max(
@@ -1043,10 +624,6 @@ function scheduleRetry(api, tid) {
   }, wait);
 }
 
-/* ========================================================================= */
-/* STARTUP                                                                    */
-/* ========================================================================= */
-
 function startRuntime(api) {
   global._addLockApiV3 = api || global._addLockApiV3;
 }
@@ -1055,77 +632,29 @@ function startRuntime(api) {
 /* COMMAND PARSER                                                            */
 /* ========================================================================= */
 
-/*
- * Ø§Ù„Ù‚Ø§Ø¹Ø¯Ø© Ø§Ù„Ù…Ù‡Ù…Ø©:
- *
- * Ø§Ù„Ø£Ø±Ù‚Ø§Ù… Ø§Ù„Ø¹Ø§Ø¯ÙŠØ© = UID Ù„Ù„Ø­Ø³Ø§Ø¨.
- *
- * Group:123 = Group ID.
- *
- * Ù„Ø°Ù„Ùƒ:
- *
- * /addlock 123456789 UID
- *
- * Ù„Ø§ ÙŠÙ…ÙƒÙ† Ø£Ù† ÙŠØ®Ù„Ø· Ø¨ÙŠÙ† Ø§Ù„Ù…Ø¬Ù…ÙˆØ¹Ø© ÙˆØ§Ù„Ø­Ø³Ø§Ø¨.
- */
-function parseCommand(
-  args,
-  currentTid
-) {
-  const first =
-    String(args[0] || "")
-      .trim();
+function parseCommand(args, currentTid) {
+  const first = String(args[0] || "").trim();
 
-  /*
-   * Group:123
-   */
-  const explicit =
-    first.match(
-      /^(?:group|groupid|g)\s*:\s*(\d{8,30})$/i
-    );
-
+  const explicit = first.match(/^(?:group|groupid|g)\s*:\s*(\d{8,30})$/i);
   if (explicit) {
     return {
       targetTid: explicit[1],
       values: args.slice(1),
-      activateOnly:
-        args.length === 1
+      activateOnly: args.length === 1
     };
   }
 
-  /*
-   * Group 123 UID UID
-   */
-  if (
-    /^(?:group|groupid|g)$/i.test(first) &&
-    /^\d{8,30}$/.test(
-      String(args[1] || "")
-    )
-  ) {
+  if (/^(?:group|groupid|g)$/i.test(first) && /^\d{8,30}$/.test(String(args[1] || ""))) {
     return {
-      targetTid:
-        String(args[1]),
-      values:
-        args.slice(2),
-      activateOnly:
-        args.length === 2
+      targetTid: String(args[1]),
+      values: args.slice(2),
+      activateOnly: args.length === 2
     };
   }
 
-  /*
-   * ÙƒÙ„ Ø´ÙŠØ¡ Ø¢Ø®Ø± = Ø§Ù„Ù…Ø¬Ù…ÙˆØ¹Ø© Ø§Ù„Ø­Ø§Ù„ÙŠØ©.
-   *
-   * Ù‡Ø°Ø§ ÙŠØ­Ù„ Ù…Ø´ÙƒÙ„Ø©:
-   *
-   * /addlock UID UID
-   *
-   * Ø¨Ø¯ÙˆÙ† Ø§Ù„Ø­Ø§Ø¬Ø© Ø¥Ù„Ù‰ ÙƒØªØ§Ø¨Ø© Group ID.
-   */
   return {
-    targetTid:
-      String(currentTid),
-    values:
-      args.slice(),
+    targetTid: String(currentTid),
+    values: args.slice(),
     activateOnly: false
   };
 }
@@ -1135,205 +664,105 @@ function parseCommand(
 /* ========================================================================= */
 
 module.exports = {
-
   config: {
     name: "addlock",
-
-    aliases: [
-      "Ù‚ÙÙ„-Ø§Ù„Ø£Ø¹Ø¶Ø§Ø¡",
-      "memberlock"
-    ],
-
+    aliases: ["قفل-الأعضاء", "memberlock"],
     version: "4.0",
-
     author: "DJAMEL",
-
     countDown: 5,
-
     role: 2,
-
     category: "management",
-
-    description:
-      "ØªØ¹ÙˆÙŠØ¶ ÙÙˆØ±ÙŠ Ø¹Ù†Ø¯ Ù…ØºØ§Ø¯Ø±Ø© Ø£Ùˆ Ø·Ø±Ø¯ Ø¹Ø¶Ùˆ Ø¨Ø§Ø³ØªØ®Ø¯Ø§Ù… Ù‚Ø§Ø¦Ù…Ø© Ø§Ù„Ø­Ø³Ø§Ø¨Ø§Øª",
-
+    description: "تعويض فوري عند مغادرة أو طرد عضو باستخدام قائمة الحسابات",
     guide: {
-      en:
-        "{pn} UID/link UID/link ... â€” Ø§Ù„Ù…Ø¬Ù…ÙˆØ¹Ø© Ø§Ù„Ø­Ø§Ù„ÙŠØ©\n" +
-        "{pn} Group:GROUP_ID UID/link ... â€” Ù…Ø¬Ù…ÙˆØ¹Ø© Ø£Ø®Ø±Ù‰\n" +
-        "{pn} Group:GROUP_ID â€” ØªÙØ¹ÙŠÙ„ Ù…Ø¬Ù…ÙˆØ¹Ø© Ù…Ø­ÙÙˆØ¸Ø©\n" +
-        "{pn} on â€” ØªÙØ¹ÙŠÙ„ Ø§Ù„Ù…Ø¬Ù…ÙˆØ¹Ø© Ø§Ù„Ø­Ø§Ù„ÙŠØ©\n" +
-        "{pn} off â€” Ø¥ÙŠÙ‚Ø§Ù\n" +
-        "{pn} status â€” Ø§Ù„Ø­Ø§Ù„Ø©\n" +
-        "{pn} list â€” Ø§Ù„Ù…Ø¬Ù…ÙˆØ¹Ø§Øª\n" +
-        "{pn} clear â€” Ù…Ø³Ø­"
+      ar:
+        "{pn} UID/رابط ... — المجموعة الحالية\n" +
+        "{pn} Group:GROUP_ID UID/رابط ... — مجموعة أخرى\n" +
+        "{pn} Group:GROUP_ID — تفعيل مجموعة محفوظة\n" +
+        "{pn} on | off | status | list | clear"
     }
   },
 
-  /* ======================================================================= */
-  /* START                                                                    */
-  /* ======================================================================= */
-
-  onStart: async function ({
-    api,
-    event,
-    args,
-    message
-  }) {
-
+  onStart: async function ({ api, event, args, message }) {
     startRuntime(api);
     normalizeAllConfig();
 
-    if (
-      !isBotAdmin(event.senderID)
-    ) {
+    if (!isBotAdmin(event?.senderID)) {
       return;
     }
 
-    const currentTid =
-      String(event.threadID || "");
+    const currentTid = String(event?.threadID || "");
+    const cfg = loadConfig();
+    const listArgs = Array.isArray(args) ? args : [];
+    const sub = String(listArgs[0] || "").toLowerCase();
 
-    const cfg =
-      loadConfig();
-
-    const sub =
-      String(args[0] || "")
-        .toLowerCase();
-
-    /* --------------------------------------------------------------------- */
-    /* ON                                                                    */
-    /* --------------------------------------------------------------------- */
-
-    if (
-      sub === "on" ||
-      sub === "ØªÙØ¹ÙŠÙ„"
-    ) {
+    if (sub === "on" || sub === "تفعيل") {
       if (!cfg[currentTid]) {
-        return message.reply(
-          "âŒ Ù„Ø§ ØªÙˆØ¬Ø¯ Ø¥Ø¹Ø¯Ø§Ø¯Ø§Øª Ù„Ù‡Ø°Ù‡ Ø§Ù„Ù…Ø¬Ù…ÙˆØ¹Ø©."
-        );
+        return replyText(api, event, message, "❌ لا توجد إعدادات لهذه المجموعة.");
       }
 
-      normalizeGroup(
-        cfg[currentTid]
-      );
-
-      cfg[currentTid].enabled =
-        true;
-
+      normalizeGroup(cfg[currentTid]);
+      cfg[currentTid].enabled = true;
       saveConfig(cfg);
 
-      return message.reply(
-        "âœ… ØªÙ… ØªÙØ¹ÙŠÙ„ AddLock â€” Ø³ÙŠØ¹ÙˆØ¶ ÙÙ‚Ø· Ø¹Ù†Ø¯ Ù…ØºØ§Ø¯Ø±Ø©/Ø·Ø±Ø¯ Ø¹Ø¶Ùˆ."
+      return replyText(
+        api,
+        event,
+        message,
+        "✅ تم تفعيل AddLock — سيعوّض فقط عند مغادرة أو طرد عضو."
       );
     }
 
-    /* --------------------------------------------------------------------- */
-    /* OFF                                                                   */
-    /* --------------------------------------------------------------------- */
-
-    if (
-      sub === "off" ||
-      sub === "Ø¥ÙŠÙ‚Ø§Ù"
-    ) {
+    if (sub === "off" || sub === "إيقاف") {
       if (cfg[currentTid]) {
-        cfg[currentTid].enabled =
-          false;
-
+        cfg[currentTid].enabled = false;
         saveConfig(cfg);
       }
 
-      return message.reply(
-        "ðŸ”“ ØªÙ… Ø¥ÙŠÙ‚Ø§Ù AddLock"
-      );
+      return replyText(api, event, message, "🔓 تم إيقاف AddLock.");
     }
 
-    /* --------------------------------------------------------------------- */
-    /* STATUS                                                                */
-    /* --------------------------------------------------------------------- */
-
-    if (
-      sub === "status" ||
-      sub === "Ø­Ø§Ù„Ø©"
-    ) {
-      const data =
-        cfg[currentTid];
-
+    if (sub === "status" || sub === "حالة") {
+      const data = cfg[currentTid];
       if (!data) {
-        return message.reply(
-          "â¹ AddLock ØºÙŠØ± Ù…Ø¬Ù‡Ø² Ù„Ù‡Ø°Ù‡ Ø§Ù„Ù…Ø¬Ù…ÙˆØ¹Ø©."
-        );
+        return replyText(api, event, message, "⏹ AddLock غير مجهّز لهذه المجموعة.");
       }
 
       normalizeGroup(data);
-
-      return message.reply(
-        "ðŸ”’ AddLock\n" +
-        `Ø§Ù„Ø­Ø§Ù„Ø©: ${
-          data.enabled
-            ? "âœ… Ù…ÙØ¹Ù‘Ù„"
-            : "â¹ Ù…ÙˆÙ‚ÙˆÙ"
-        }\n` +
-        `Ø§Ù„Ø­Ø³Ø§Ø¨Ø§Øª ÙÙŠ Ø§Ù„Ù‚Ø§Ø¦Ù…Ø©: ${data.accounts.length}\n` +
-        `Ø¢Ø®Ø± Ø¥Ø¶Ø§ÙØ©: ${
-          data.lastSuccessAt
-            ? new Date(
-                data.lastSuccessAt
-              ).toLocaleString()
-            : "Ù„Ø§ ÙŠÙˆØ¬Ø¯"
-        }`
+      return replyText(
+        api,
+        event,
+        message,
+        "🔒 AddLock\n" +
+          `الحالة: ${data.enabled ? "✅ مفعّل" : "⏹ موقوف"}\n` +
+          `الحسابات في القائمة: ${data.accounts.length}\n` +
+          `آخر إضافة: ${
+            data.lastSuccessAt
+              ? new Date(data.lastSuccessAt).toLocaleString()
+              : "لا يوجد"
+          }`
       );
     }
 
-    /* --------------------------------------------------------------------- */
-    /* LIST                                                                  */
-    /* --------------------------------------------------------------------- */
-
-    if (
-      sub === "list" ||
-      sub === "Ù‚Ø§Ø¦Ù…Ø©"
-    ) {
-      const entries =
-        Object.entries(cfg);
-
+    if (sub === "list" || sub === "قائمة") {
+      const entries = Object.entries(cfg);
       if (!entries.length) {
-        return message.reply(
-          "ðŸ“‹ Ù„Ø§ ØªÙˆØ¬Ø¯ Ù…Ø¬Ù…ÙˆØ¹Ø§Øª Ù…Ø­ÙÙˆØ¸Ø©."
-        );
+        return replyText(api, event, message, "📋 لا توجد مجموعات محفوظة.");
       }
 
-      const lines = [
-        "ðŸ“‹ AddLock"
-      ];
-
-      for (
-        const [id, data] of entries
-      ) {
+      const lines = ["📋 AddLock"];
+      for (const [id, data] of entries) {
         normalizeGroup(data);
-
         lines.push(
-          `${data.enabled ? "âœ…" : "â¹"} ${id} | Ø­Ø³Ø§Ø¨Ø§Øª Ø§Ù„Ù‚Ø§Ø¦Ù…Ø©: ${data.accounts.length}`
+          `${data.enabled ? "✅" : "⏹"} ${id} | الحسابات: ${data.accounts.length}`
         );
       }
 
-      return message.reply(
-        lines.join("\n")
-      );
+      return replyText(api, event, message, lines.join("\n"));
     }
 
-    /* --------------------------------------------------------------------- */
-    /* CLEAR                                                                 */
-    /* --------------------------------------------------------------------- */
-
-    if (
-      sub === "clear" ||
-      sub === "Ù…Ø³Ø­"
-    ) {
+    if (sub === "clear" || sub === "مسح") {
       delete cfg[currentTid];
-
-      const state =
-        runtimeFor(currentTid);
-
+      const state = runtimeFor(currentTid);
       if (state.timer) {
         clearTimeout(state.timer);
         state.timer = null;
@@ -1341,94 +770,53 @@ module.exports = {
       state.queue = 0;
       saveConfig(cfg);
 
-      return message.reply(
-        "âœ… ØªÙ… Ù…Ø³Ø­ AddLock Ù„Ù‡Ø°Ù‡ Ø§Ù„Ù…Ø¬Ù…ÙˆØ¹Ø©."
-      );
+      return replyText(api, event, message, "✅ تم مسح AddLock لهذه المجموعة.");
     }
 
-    /* --------------------------------------------------------------------- */
-    /* SET / DIRECT ACTIVATE                                                 */
-    /* --------------------------------------------------------------------- */
+    const parsed = parseCommand(listArgs, currentTid);
+    const targetTid = String(parsed.targetTid);
 
-    const parsed =
-      parseCommand(
-        args,
-        currentTid
-      );
-
-    const targetTid =
-      String(parsed.targetTid);
-
-    /*
-     * /addlock Group:ID
-     *
-     * ØªÙØ¹ÙŠÙ„ Ù…Ø¬Ù…ÙˆØ¹Ø© Ù…Ø­ÙÙˆØ¸Ø©.
-     */
-    if (
-      parsed.activateOnly
-    ) {
+    if (parsed.activateOnly) {
       if (!cfg[targetTid]) {
-        return message.reply(
-          "âŒ Ù‡Ø°Ù‡ Ø§Ù„Ù…Ø¬Ù…ÙˆØ¹Ø© ØºÙŠØ± Ù…Ø¬Ù‡Ø²Ø© Ø¨Ø¹Ø¯."
-        );
+        return replyText(api, event, message, "❌ هذه المجموعة غير مجهّزة بعد.");
       }
 
-      normalizeGroup(
-        cfg[targetTid]
-      );
-
-      cfg[targetTid].enabled =
-        true;
-
+      normalizeGroup(cfg[targetTid]);
+      cfg[targetTid].enabled = true;
       saveConfig(cfg);
 
-      return message.reply(
-        `âœ… ØªÙ… ØªÙØ¹ÙŠÙ„ AddLock Ù„Ù„Ù…Ø¬Ù…ÙˆØ¹Ø© ${targetTid} â€” Ø§Ù„ØªØ¹ÙˆÙŠØ¶ Ø¹Ù†Ø¯ Ø§Ù„Ù…ØºØ§Ø¯Ø±Ø© ÙÙ‚Ø·.`
+      return replyText(
+        api,
+        event,
+        message,
+        `✅ تم تفعيل AddLock للمجموعة ${targetTid} — التعويض عند المغادرة فقط.`
       );
     }
 
-    const values =
-      parsed.values;
-
+    const values = parsed.values;
     if (!values.length) {
-      return message.reply(
-        "âŒ Ø£Ø±Ø³Ù„ UID Ø£Ùˆ Ø±Ø§Ø¨Ø· Ø­Ø³Ø§Ø¨."
-      );
+      return replyText(api, event, message, "❌ أرسل UID أو رابط حساب.");
     }
 
-    /*
-     * Ø­Ù„ Ø¬Ù…ÙŠØ¹ Ø§Ù„Ø­Ø³Ø§Ø¨Ø§Øª.
-     */
     const resolved = [];
     const failed = [];
 
-    for (
-      const raw of values
-    ) {
-      const uid =
-        await resolveFacebookUID(raw);
-
+    for (const raw of values) {
+      const uid = await resolveFacebookUID(raw);
       if (uid) {
         resolved.push(uid);
       } else {
-        failed.push(
-          String(raw)
-        );
+        failed.push(String(raw));
       }
     }
 
-    const clean =
-      uniqueIDs(resolved);
-
-    /*
-     * Ù„Ø§ Ù†Ù„Ù…Ø³ Ø§Ù„Ù‚Ø§Ø¦Ù…Ø© Ø§Ù„Ù‚Ø¯ÙŠÙ…Ø©
-     * Ø¥Ø°Ø§ ÙØ´Ù„Øª Ø§Ù„Ø±ÙˆØ§Ø¨Ø· Ø§Ù„Ø¬Ø¯ÙŠØ¯Ø©.
-     */
+    const clean = uniqueIDs(resolved);
     if (!clean.length) {
-      return message.reply(
-        "âŒ Ù„Ù… ÙŠØªÙ… Ø§Ù„Ø¹Ø«ÙˆØ± Ø¹Ù„Ù‰ UID ØµØ§Ù„Ø­.\n" +
-        "Ù…Ø«Ø§Ù„:\n" +
-        "/addlock https://www.facebook.com/profile.php?id=61590418749973"
+      return replyText(
+        api,
+        event,
+        message,
+        "❌ لم يتم العثور على UID صالح.\nمثال:\n/addlock https://www.facebook.com/profile.php?id=61590418749973"
       );
     }
 
@@ -1444,168 +832,71 @@ module.exports = {
       };
     }
 
-    normalizeGroup(
-      cfg[targetTid]
-    );
-
-    /*
-     * Ø¥Ø¶Ø§ÙØ© Ø§Ù„Ø­Ø³Ø§Ø¨Ø§Øª Ø§Ù„Ø¬Ø¯ÙŠØ¯Ø© Ø¥Ù„Ù‰ Ø§Ù„Ø°Ø§ÙƒØ±Ø©.
-     *
-     * Ù„Ø§ Ù†Ù…Ø³Ø­ Ø§Ù„Ø­Ø³Ø§Ø¨Ø§Øª Ø§Ù„Ù‚Ø¯ÙŠÙ…Ø©.
-     */
-    cfg[targetTid].accounts =
-      uniqueIDs([
-        ...cfg[targetTid].accounts,
-        ...clean
-      ]);
-
-    cfg[targetTid].links =
-      cfg[targetTid].accounts.slice();
-
-    /*
-     * Ø§Ù„ØªÙØ¹ÙŠÙ„ Ù…Ø¨Ø§Ø´Ø±.
-     */
-    cfg[targetTid].enabled =
-      true;
-
+    normalizeGroup(cfg[targetTid]);
+    cfg[targetTid].accounts = uniqueIDs([...cfg[targetTid].accounts, ...clean]);
+    cfg[targetTid].links = cfg[targetTid].accounts.slice();
+    cfg[targetTid].enabled = true;
     saveConfig(cfg);
 
     let reply =
-      "âœ… ØªÙ… ØªØ¬Ù‡ÙŠØ² ÙˆØªÙØ¹ÙŠÙ„ AddLock Ù…Ø¨Ø§Ø´Ø±Ø©\n" +
-      `ðŸ“Œ Ø§Ù„Ù…Ø¬Ù…ÙˆØ¹Ø©: ${targetTid}\n` +
-      `ðŸ‘¤ Ø§Ù„Ø­Ø³Ø§Ø¨Ø§Øª Ø§Ù„Ù…Ø­ÙÙˆØ¸Ø©: ${cfg[targetTid].accounts.length}`;
+      "✅ تم تجهيز وتفعيل AddLock مباشرة\n" +
+      `📌 المجموعة: ${targetTid}\n` +
+      `👤 الحسابات المحفوظة: ${cfg[targetTid].accounts.length}`;
 
     if (failed.length) {
-      reply +=
-        `\nâš ï¸ ØªØ¹Ø°Ø± Ø­Ù„ ${failed.length} Ø±Ø§Ø¨Ø·ØŒ ÙˆÙ„Ù… ÙŠØªÙ… Ø­Ø°Ù Ø§Ù„Ø­Ø³Ø§Ø¨Ø§Øª Ø§Ù„Ù‚Ø¯ÙŠÙ…Ø©.`;
+      reply += `\n⚠️ تعذر حل ${failed.length} رابط، ولم يتم حذف الحسابات القديمة.`;
     }
 
-    return message.reply(
-      reply
-    );
+    return replyText(api, event, message, reply);
   },
 
-  /* ======================================================================= */
-  /* EVENT                                                                    */
-  /* ======================================================================= */
-
-  onEvent: async function ({
-    api,
-    event
-  }) {
-
+  onEvent: async function ({ api, event }) {
     startRuntime(api);
 
-    const tid =
-      String(
-        event?.threadID || ""
-      );
+    const tid = String(event?.threadID || "");
+    if (!tid) return;
 
-    if (!tid) {
-      return;
-    }
-
-    const cfg =
-      loadConfig();
-
-    const data =
-      cfg[tid];
-
-    if (!data?.enabled) {
-      return;
-    }
+    const cfg = loadConfig();
+    const data = cfg[tid];
+    if (!data?.enabled) return;
 
     normalizeGroup(data);
 
-    const type =
-      String(
-        event?.logMessageType ||
-        event?.type ||
-        ""
-      );
-
+    const type = String(event?.logMessageType || event?.type || "");
     const isLeave =
       type === "log:unsubscribe" ||
       type === "log:thread-remove-members" ||
-      (
-        type === "event" &&
-        (
-          event?.logMessageType ===
-            "log:unsubscribe" ||
-          event?.logMessageType ===
-            "log:thread-remove-members"
-        )
-      );
+      (type === "event" &&
+        (event?.logMessageType === "log:unsubscribe" ||
+          event?.logMessageType === "log:thread-remove-members"));
 
-    if (!isLeave) {
-      return;
-    }
+    if (!isLeave) return;
 
-    const logData =
-      event?.logMessageData || {};
-
-    const left =
-      normalizeUID(
-        logData.leftParticipantFbId ||
+    const logData = event?.logMessageData || {};
+    const left = normalizeUID(
+      logData.leftParticipantFbId ||
         logData.removedParticipantFbId ||
-        (
-          Array.isArray(
-            logData.removed_participants
-          )
-            ? logData.removed_participants[0]
-            : null
-        ) ||
-        (
-          Array.isArray(
-            logData.participants
-          )
-            ? logData.participants[0]
-            : null
-        )
-      );
-
-    global.log?.info?.(
-      "ADDLOCK",
-      `ðŸšª Ù…ØºØ§Ø¯Ø±Ø© ${left || "Ø¹Ø¶Ùˆ"} Ù…Ù† ${tid}`
+        (Array.isArray(logData.removed_participants)
+          ? logData.removed_participants[0]
+          : null) ||
+        (Array.isArray(logData.participants) ? logData.participants[0] : null)
     );
 
-    /*
-     * ÙƒÙ„ Ø­Ø¯Ø« Ù…ØºØ§Ø¯Ø±Ø©/Ø·Ø±Ø¯ = Ø·Ù„Ø¨ ØªØ¹ÙˆÙŠØ¶ ÙˆØ§Ø­Ø¯.
-     * Ù„Ø§ Ù†Ø®Ø²Ù†Ù‡ ÙÙŠ JSONØ› ÙŠØ¨Ù‚Ù‰ ÙÙŠ Ø°Ø§ÙƒØ±Ø© Ø§Ù„ØªØ´ØºÙŠÙ„ ÙÙ‚Ø·.
-     */
-    queueLeaveEvent(tid);
+    global.log?.info?.("ADDLOCK", `🚪 مغادرة ${left || "عضو"} من ${tid}`);
 
-    /*
-     * Ù†Ø¨Ø¯Ø£ ÙÙˆØ±Ù‹Ø§ØŒ ÙˆÙ„Ø§ Ù†Ù†ØªØ¸Ø± Watchdog Ø£Ùˆ Ù…Ø¤Ù‚ØªÙ‹Ø§.
-     */
+    queueLeaveEvent(tid);
     runWorker(api, tid).catch(error => {
-      global.log?.warn?.(
-        "ADDLOCK",
-        `Worker Ø¨Ø¹Ø¯ Ø§Ù„Ù…ØºØ§Ø¯Ø±Ø© ${tid}: ${errorText(error)}`
-      );
+      global.log?.warn?.("ADDLOCK", `Worker بعد المغادرة ${tid}: ${errorText(error)}`);
       scheduleRetry(api, tid);
     });
   },
 
-  /* ======================================================================= */
-  /* MANUAL RECONCILE                                                        */
-  /* ======================================================================= */
-
-  reconcile: async function (
-    api,
-    tid
-  ) {
+  reconcile: async function (api, tid) {
     startRuntime(api);
 
-    const key =
-      String(tid);
-
-    const cfg =
-      loadConfig();
-
-    if (!cfg[key]?.enabled) {
-      return;
-    }
+    const key = String(tid);
+    const cfg = loadConfig();
+    if (!cfg[key]?.enabled) return;
 
     return runWorker(api, key);
   }
